@@ -90,6 +90,20 @@ export const es: Dictionary = {
     todayProgress: "Progreso de hoy",
     progressRingLabel: (done: number, total: number) =>
       `${done}/${total} tareas de hoy resueltas`,
+    focusTitle: "Siguiente foco",
+    focusPosition: (n: number, total: number) => `${n} de ${total}`,
+    focusDueToday: "vence hoy",
+    focusDueYesterday: "venció ayer",
+    focusDueOn: (date: string) => `venció el ${date}`,
+    focusPomodoro: (time: string) => `Pomodoro ${time}`,
+    focusMarkDone: "Marcar cumplida",
+    focusMarkFailed: "Marcar fallada",
+    focusSkip: "Saltar a la siguiente tarea",
+    focusNoPomodoro: "Sin pomodoro configurado",
+    focusAddPomodoro: "añadir uno",
+    focusNothingDue: (title: string, date: string) =>
+      `Nada vence hoy. Próxima: ${title}, ${date}.`,
+    focusAllClear: "No tienes tareas pendientes.",
   },
   tasks: {
     newTask: "Nueva tarea",

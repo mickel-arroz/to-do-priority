@@ -86,6 +86,20 @@ export const en = {
     todayProgress: "Today's progress",
     progressRingLabel: (done: number, total: number) =>
       `${done}/${total} of today's tasks resolved`,
+    focusTitle: "Next focus",
+    focusPosition: (n: number, total: number) => `${n} of ${total}`,
+    focusDueToday: "due today",
+    focusDueYesterday: "was due yesterday",
+    focusDueOn: (date: string) => `was due ${date}`,
+    focusPomodoro: (time: string) => `Pomodoro ${time}`,
+    focusMarkDone: "Mark done",
+    focusMarkFailed: "Mark failed",
+    focusSkip: "Skip to the next task",
+    focusNoPomodoro: "No pomodoro set",
+    focusAddPomodoro: "add one",
+    focusNothingDue: (title: string, date: string) =>
+      `Nothing due today. Next up: ${title}, ${date}.`,
+    focusAllClear: "You have no pending tasks.",
   },
   tasks: {
     newTask: "New task",

@@ -2,6 +2,7 @@
 
 import { format } from "date-fns";
 import { enUS, es as esLocale } from "date-fns/locale";
+import { NextFocus } from "@/components/home/NextFocus";
 import { TodayProgressRing } from "@/components/home/TodayProgressRing";
 import { SidePanel } from "@/components/layout/SidePanel";
 import { useLocale } from "@/lib/i18n/locale-context";
@@ -38,6 +39,7 @@ export function HomeSidePanel({ today, success, failure, pending }: HomeSidePane
       >
         <TodayProgressRing success={success} failure={failure} pending={pending} />
       </section>
+      <NextFocus />
     </SidePanel>
   );
 }
