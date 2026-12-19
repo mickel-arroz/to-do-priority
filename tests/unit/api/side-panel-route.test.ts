@@ -131,12 +131,6 @@ describe("GET /api/side-panel/summary", () => {
     expect((await get("?scope=category&categoryId=c2")).status).toBe(400);
   });
 
-  it("todavía no tiene resumen de una lista", async () => {
-    withDb();
-    const res = await get(`?scope=category&categoryId=${C1}`);
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "unsupported_scope" });
-  });
 
   describe("alcance home", () => {
     it("devuelve las cifras de la semana del usuario y la mejor racha", async () => {
@@ -175,6 +169,105 @@ describe("GET /api/side-panel/summary", () => {
         due: 1,
         completed: 1,
       });
+    });
+  });
+
+  describe("alcance category", () => {
+    const C2 = "22222222-2222-4222-8222-222222222222";
+    const LIST_TASKS = [
+      { id: "a", title: "Estirar", category_id: C1, status: "yes", due_date: "2026-10-01", completed_at: "2026-10-01T15:00:00Z", recurrence_type: "none", recurrence_interval: 1, recurrence_parent_id: null },
+      { id: "b", title: "Estirar", category_id: C1, status: "no", due_date: "2026-10-05", completed_at: "2026-10-05T15:00:00Z", recurrence_type: "none", recurrence_interval: 1, recurrence_parent_id: null },
+      { id: "c", title: "Comprar bandas", category_id: C1, status: "pending", due_date: "2026-10-10", completed_at: null, recurrence_type: "none", recurrence_interval: 1, recurrence_parent_id: null },
+      // Fuera de la ventana por vencimiento, pero cumplida dentro del mapa
+      { id: "d", title: "Viejo", category_id: C1, status: "yes", due_date: "2026-09-01", completed_at: "2026-09-20T15:00:00Z", recurrence_type: "none", recurrence_interval: 1, recurrence_parent_id: null },
+      // Serie semanal activa: su instancia pendiente vence la semana que viene
+      { id: "legs", title: "Piernas", category_id: C1, status: "yes", due_date: "2026-10-07", completed_at: "2026-10-07T15:00:00Z", recurrence_type: "weekly", recurrence_interval: 1, recurrence_parent_id: null },
+      { id: "legs-2", title: "Piernas", category_id: C1, status: "pending", due_date: "2026-10-21", completed_at: null, recurrence_type: "weekly", recurrence_interval: 1, recurrence_parent_id: "legs" },
+      // Otra lista
+      { id: "x", title: "Otra", category_id: C2, status: "yes", due_date: "2026-10-02", completed_at: "2026-10-02T15:00:00Z", recurrence_type: "none", recurrence_interval: 1, recurrence_parent_id: null },
+    ];
+    const LIST_LINKS = [
+      { habit_id: "h-leer", tasks: { due_date: "2026-10-13", category_id: C1 } },
+    ];
+
+    function withListDb() {
+      const fake = fakeSupabase((op) => {
+        switch (op.table) {
+          case "tasks":
+            return applyFilters(LIST_TASKS, op);
+          case "habits":
+            return HABITS;
+          case "habit_logs":
+            return LOGS;
+          case "habit_tasks":
+            return LIST_LINKS;
+          default:
+            return null;
+        }
+      });
+      vi.mocked(requireUser).mockResolvedValue(fake.ctx);
+      return fake;
+    }
+
+    it("responde 400 con un id de lista inválido", async () => {
+      withListDb();
+      const res = await get("?scope=category&categoryId=no-es-uuid");
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_scope" });
+    });
+
+    it("devuelve las métricas de esa lista en los últimos 30 días", async () => {
+      withListDb();
+      const res = await get(`?scope=category&categoryId=${C1}`);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.window).toEqual({
+        start: "2026-09-15",
+        end: "2026-10-14",
+        // a, legs cumplidas; b fallada; c pendiente vencida
+        due: 4,
+        completed: 2,
+        failed: 1,
+      });
+      expect(body.activity.start).toBe("2026-09-14");
+      expect(body.activity.end).toBe("2026-10-18");
+      expect(body.activity.days).toHaveLength(35);
+      const active = body.activity.days.filter((d: { completed: number }) => d.completed > 0);
+      expect(active.map((d: { date: string }) => d.date)).toEqual([
+        "2026-09-20",
+        "2026-10-01",
+        "2026-10-07",
+      ]);
+      expect(body.recurring).toEqual([
+        {
+          seriesId: "legs",
+          title: "Piernas",
+          recurrenceType: "weekly",
+          recurrenceInterval: 1,
+          completed: 1,
+          due: 1,
+        },
+      ]);
+      expect(body.habits).toEqual([
+        {
+          habitId: "h-leer",
+          habitName: "Leer",
+          currentStreak: 3,
+          progress: 3,
+          target: null,
+          percent: null,
+        },
+      ]);
+    });
+
+    it("sólo lee tareas de esa lista", async () => {
+      const { ops } = withListDb();
+      await get(`?scope=category&categoryId=${C1}`);
+      const taskOps = ops.filter((op) => op.table === "tasks");
+      expect(taskOps.length).toBeGreaterThan(0);
+      for (const op of taskOps) {
+        expect(op.filters).toContainEqual({ kind: "eq", column: "category_id", value: C1 });
+      }
     });
   });
 });

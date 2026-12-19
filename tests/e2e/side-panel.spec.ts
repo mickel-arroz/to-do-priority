@@ -80,4 +80,22 @@ test.describe("side panel", () => {
     await expect(page.locator("main")).toBeVisible();
     await expect(panel(page)).toHaveCount(0);
   });
+
+  test("a list shows its own panel at 1920 px, not at 1440 px", async ({ page }) => {
+    const listPanel = page.getByRole("complementary", { name: /^(Esta lista|This list)$/ });
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/lists");
+    await page.locator('a[href^="/categories/"]').first().click();
+    await expect(page.getByTestId("category-page")).toBeVisible();
+    await expect(listPanel).toBeVisible();
+    await expect(panel(page)).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(listPanel).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/habits");
+    await expect(page.getByTestId("habits-page")).toBeVisible();
+    await expect(listPanel).toHaveCount(0);
+  });
 });

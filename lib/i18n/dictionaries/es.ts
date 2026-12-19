@@ -325,4 +325,36 @@ export const es: Dictionary = {
     streakDays: (n: number) => `${n} ${n === 1 ? "día" : "días"}`,
     noStreak: "Sin racha activa",
   },
+  sidePanelList: {
+    title: "Esta lista",
+    period: "últimos 30 días",
+    completed: "Cumplidas",
+    completedDetail: (completed: number, due: number) =>
+      `${completed} de ${due} que vencían`,
+    nothingDue: "Nada vencía",
+    resolved: "Resueltas",
+    resolvedDetail: (completed: number, failed: number) =>
+      `${completed} ${completed === 1 ? "cumplida" : "cumplidas"} · ${failed} ${failed === 1 ? "fallada" : "falladas"}`,
+    overdue: "Vencidas",
+    overdueDetail: "Ahora mismo",
+    activity: "Actividad · 5 semanas",
+    activityLabel:
+      "Días con tareas cumplidas en esta lista durante las últimas cinco semanas",
+    activityDay: (date: string, n: number) =>
+      `${date}: ${n} ${n === 1 ? "tarea cumplida" : "tareas cumplidas"}`,
+    weekdays: ["L", "M", "X", "J", "V", "S", "D"],
+    recurring: "Recurrentes",
+    noRecurring: "No hay tareas recurrentes en esta lista.",
+    cadence: (type: "daily" | "weekly" | "monthly" | "yearly", interval: number) =>
+      interval > 1
+        ? `cada ${interval} ${{ daily: "días", weekly: "semanas", monthly: "meses", yearly: "años" }[type]}`
+        : { daily: "diaria", weekly: "semanal", monthly: "mensual", yearly: "anual" }[type],
+    timesOf: (completed: number, due: number) => `${completed} de ${due}`,
+    habits: "Hábitos con tareas aquí",
+    noHabits: "Ningún hábito tiene tareas en esta lista.",
+    seeHabits: "Ver",
+    seeHabitsLabel: "Ver hábitos",
+    habitDaysOf: (progress: number, target: number) => `${progress} de ${target} días`,
+    habitIndefinite: (days: number) => `${days} ${days === 1 ? "día" : "días"} · indefinido`,
+  },
 };
