@@ -284,4 +284,19 @@ export const es: Dictionary = {
       "Tu racha te lo agradece",
     ],
   },
+  sidePanelWeek: {
+    title: "Esta semana",
+    completed: "Cumplidas",
+    completedDetail: (completed: number, due: number) =>
+      `${completed} de ${due} que vencían`,
+    nothingDue: "Nada vencía aún",
+    resolved: "Resueltas",
+    resolvedDetail: (completed: number, failed: number) =>
+      `${completed} ${completed === 1 ? "cumplida" : "cumplidas"} · ${failed} ${failed === 1 ? "fallada" : "falladas"}`,
+    overdue: "Vencidas",
+    overdueDetail: "Ahora mismo",
+    bestStreak: "Mejor racha",
+    streakDays: (n: number) => `${n} ${n === 1 ? "día" : "días"}`,
+    noStreak: "Sin racha activa",
+  },
 };

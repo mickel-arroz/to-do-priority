@@ -21,7 +21,11 @@ type TaskBoardContextValue = {
   tasks: Task[];
   /** Tasks completed in the user's day (Home "Completadas" section) */
   completedToday: Task[];
-  /** Bumps after every persisted change; the Completed section refetches on it */
+  /**
+   * Bumps after every persisted change, including fresh server data adopted
+   * after a form save or a day change; whatever the board doesn't hold (the
+   * Completed section of a list, the side panel summary) refetches on it
+   */
   completedVersion: number;
   completeTask: (task: Task, status: "yes" | "no") => void;
   /** Edit the status of a completed task (yes/no/pending) */
@@ -149,6 +153,7 @@ export function TaskBoard({
     setPrevInitial(initialTasks);
     setPrevToday(today);
     setTasks(initialTasks);
+    setCompletedVersion((v) => v + 1);
     setCompletedToday((prev) => {
       const server = initialCompletedToday ?? [];
       if (dayChanged) return server;
