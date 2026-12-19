@@ -184,3 +184,111 @@ describe("buildHomePanelSummary: la mejor racha", () => {
     expect(bestStreak).toBeNull();
   });
 });
+
+function linked(habitId: string, id: string, due_date: string, status: TaskStatus = "pending") {
+  return { habit_id: habitId, id, title: `Tarea ${id}`, status, due_date };
+}
+
+function todayHabitsOf(
+  data: {
+    habits: Habit[];
+    logs?: HabitLog[];
+    linkedTasks: ReturnType<typeof linked>[];
+  }
+) {
+  return buildHomePanelSummary({
+    tasks: [],
+    habits: data.habits,
+    logs: data.logs ?? [],
+    taskDays: data.linkedTasks.map(({ habit_id, due_date }) => ({ habit_id, due_date })),
+    linkedTasks: data.linkedTasks,
+    today: TODAY,
+  }).todayHabits;
+}
+
+describe("buildHomePanelSummary: los hábitos que piden algo hoy", () => {
+  it("sólo trae los hábitos con una tarea vinculada que vence hoy", () => {
+    const result = todayHabitsOf({
+      habits: [
+        habit({ id: "leer", name: "Leer" }),
+        // Hoy es un día neutro para él: su tarea vence mañana
+        habit({ id: "gym", name: "Gym" }),
+        // Sin tareas vinculadas
+        habit({ id: "agua", name: "Agua" }),
+      ],
+      linkedTasks: [
+        linked("leer", "t-leer", TODAY),
+        linked("leer", "t-leer-ayer", "2026-10-13", "yes"),
+        linked("gym", "t-gym", "2026-10-15"),
+      ],
+    });
+    expect(result).toEqual([
+      {
+        habitId: "leer",
+        name: "Leer",
+        currentStreak: 0,
+        tasks: [{ id: "t-leer", title: "Tarea t-leer", status: "pending" }],
+      },
+    ]);
+  });
+
+  it("incluye cada tarea de hoy del hábito, en cualquier estado", () => {
+    const [ingles] = todayHabitsOf({
+      habits: [habit({ id: "ingles" })],
+      linkedTasks: [
+        linked("ingles", "t-1", TODAY, "yes"),
+        linked("ingles", "t-2", TODAY),
+      ],
+    });
+    expect(ingles.tasks.map((t) => [t.id, t.status])).toEqual([
+      ["t-1", "yes"],
+      ["t-2", "pending"],
+    ]);
+  });
+
+  it("lleva la racha actual del hábito", () => {
+    const [leer] = todayHabitsOf({
+      habits: [habit({ id: "leer" })],
+      logs: logs("leer", "2026-10-12", "2026-10-13"),
+      linkedTasks: [
+        linked("leer", "lun", "2026-10-12", "yes"),
+        linked("leer", "mar", "2026-10-13", "yes"),
+        linked("leer", "hoy", TODAY),
+      ],
+    });
+    expect(leer.currentStreak).toBe(2);
+  });
+
+  it("deja fuera los hábitos terminados, acabados o que aún no empiezan", () => {
+    const result = todayHabitsOf({
+      habits: [
+        habit({ id: "hecho", target_days: 2 }),
+        habit({ id: "acabado", end_date: "2026-10-13" }),
+        habit({ id: "futuro", start_date: "2026-10-20" }),
+        habit({ id: "vivo" }),
+      ],
+      logs: [...logs("hecho", "2026-10-12", "2026-10-13")],
+      linkedTasks: [
+        linked("hecho", "h1", "2026-10-12", "yes"),
+        linked("hecho", "h2", "2026-10-13", "yes"),
+        linked("hecho", "h3", TODAY),
+        linked("acabado", "a", TODAY),
+        linked("futuro", "f", TODAY),
+        linked("vivo", "v", TODAY),
+      ],
+    });
+    expect(result.map((h) => h.habitId)).toEqual(["vivo"]);
+  });
+
+  it("respeta el orden de la lista de hábitos", () => {
+    const result = todayHabitsOf({
+      habits: [habit({ id: "b" }), habit({ id: "a" })],
+      linkedTasks: [linked("a", "ta", TODAY), linked("b", "tb", TODAY)],
+    });
+    expect(result.map((h) => h.habitId)).toEqual(["b", "a"]);
+  });
+
+  it("sin tareas vinculadas leídas no hay hábitos de hoy", () => {
+    expect(summary([], { habits: [habit({ id: "leer" })] }).todayHabits).toEqual([]);
+  });
+});

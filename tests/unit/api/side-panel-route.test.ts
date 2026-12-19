@@ -37,6 +37,17 @@ const TASKS: TaskRow[] = [
 
 const HABITS = [
   {
+    id: "h-gym",
+    user_id: "u1",
+    name: "Gym",
+    description: null,
+    start_date: "2026-10-01",
+    target_days: null,
+    end_date: null,
+    punishment_enabled: false,
+    created_at: "",
+  },
+  {
     id: "h-leer",
     user_id: "u1",
     name: "Leer",
@@ -56,11 +67,22 @@ const LOGS = ["2026-10-11", "2026-10-12", "2026-10-13"].map((log_date) => ({
   status: "completed",
 }));
 
-// Lo que devuelve `habit_tasks` con el vencimiento de la tarea embebido
-const LINKS = ["2026-10-11", "2026-10-12", "2026-10-13", "2026-10-14"].map((due_date) => ({
-  habit_id: "h-leer",
-  tasks: { due_date },
-}));
+// Lo que devuelve `habit_tasks` con la tarea embebida
+const LINKS = [
+  ...["2026-10-11", "2026-10-12", "2026-10-13"].map((due_date) => ({
+    habit_id: "h-leer",
+    tasks: { id: `leer-${due_date}`, title: "Leer 20 min", status: "yes", due_date },
+  })),
+  {
+    habit_id: "h-leer",
+    tasks: { id: "leer-hoy", title: "Leer 20 min", status: "pending", due_date: "2026-10-14" },
+  },
+  // Un hábito cuyo día de hoy es neutro: su tarea vence el viernes
+  {
+    habit_id: "h-gym",
+    tasks: { id: "gym-vie", title: "Rutina", status: "pending", due_date: "2026-10-16" },
+  },
+];
 
 function withDb() {
   const fake = fakeSupabase((op) => {
@@ -131,6 +153,14 @@ describe("GET /api/side-panel/summary", () => {
           failed: 1,
         },
         bestStreak: { value: 3, habitId: "h-leer", habitName: "Leer" },
+        todayHabits: [
+          {
+            habitId: "h-leer",
+            name: "Leer",
+            currentStreak: 3,
+            tasks: [{ id: "leer-hoy", title: "Leer 20 min", status: "pending" }],
+          },
+        ],
       });
     });
 

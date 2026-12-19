@@ -293,6 +293,18 @@ export const en = {
       "Your streak thanks you",
     ],
   },
+  sidePanelHabits: {
+    title: "Habits asking for something today",
+    upToDate: (done: number, total: number) => `${done} of ${total} on track`,
+    seeHabits: "View",
+    seeHabitsLabel: "Go to the habits page",
+    showMore: (n: number) => `Show ${n} more`,
+    showLess: "Show less",
+    empty: "No habit asks for anything today.",
+    tasksDone: (done: number, total: number) => `${done}/${total} tasks`,
+    statusYes: "Done today",
+    statusNo: "Missed today",
+  },
   sidePanelWeek: {
     title: "This week",
     completed: "Completed",

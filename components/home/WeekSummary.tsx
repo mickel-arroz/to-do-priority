@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { format } from "date-fns";
 import { enUS, es as esLocale } from "date-fns/locale";
 import { useTaskBoard } from "@/components/tasks/TaskBoard";
-import { api } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { parseDate } from "@/lib/recurrence";
 import {
@@ -20,31 +19,13 @@ import { cn } from "@/lib/utils";
  *
  * Las vencidas salen del estado del `TaskBoard`, así que cambian al instante
  * con lo que se resuelve o borra, y nunca del resumen, que podría llegar
- * atrasado. El resto lo trae `GET /api/side-panel/summary`, que se vuelve a
- * pedir con cada cambio guardado del board (que incluye los avisos en vivo de
- * otras pestañas) y con cada cambio del día del usuario. Mientras se recarga
- * se quedan los últimos valores.
+ * atrasado. El resto viene del resumen que pide el panel (null mientras
+ * llega el primero).
  */
-export function WeekSummary() {
+export function WeekSummary({ summary }: { summary: HomePanelSummary | null }) {
   const { locale, t } = useLocale();
   const board = useTaskBoard();
   const titleId = useId();
-  const [summary, setSummary] = useState<HomePanelSummary | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api.sidePanel
-      .summary({ kind: "home" })
-      .then((data) => {
-        if (!cancelled) setSummary(data);
-      })
-      // Sin respuesta se quedan los últimos valores; el siguiente cambio
-      // guardado lo vuelve a intentar
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [board.completedVersion, board.today]);
 
   const overdue = board.tasks.filter((task) => task.due_date < board.today).length;
 

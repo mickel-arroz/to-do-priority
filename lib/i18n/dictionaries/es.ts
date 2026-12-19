@@ -298,6 +298,18 @@ export const es: Dictionary = {
       "Tu racha te lo agradece",
     ],
   },
+  sidePanelHabits: {
+    title: "Hábitos que piden algo hoy",
+    upToDate: (done: number, total: number) => `${done} de ${total} al día`,
+    seeHabits: "Ver",
+    seeHabitsLabel: "Ver la página de hábitos",
+    showMore: (n: number) => `Ver ${n} más`,
+    showLess: "Ver menos",
+    empty: "Hoy ningún hábito te pide nada.",
+    tasksDone: (done: number, total: number) => `${done}/${total} tareas`,
+    statusYes: "Cumplido hoy",
+    statusNo: "Fallado hoy",
+  },
   sidePanelWeek: {
     title: "Esta semana",
     completed: "Cumplidas",

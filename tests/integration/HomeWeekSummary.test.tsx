@@ -82,6 +82,7 @@ function summary(partial: {
       partial.bestStreak === undefined
         ? { value: 5, habitId: "h1", habitName: "Leer" }
         : partial.bestStreak,
+    todayHabits: [],
   };
 }
 
