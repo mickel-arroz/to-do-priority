@@ -307,6 +307,36 @@ export const en = {
     streakDays: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
     noStreak: "No active streak",
   },
+  sidePanelList: {
+    title: "This list",
+    period: "last 30 days",
+    completed: "Completed",
+    completedDetail: (completed: number, due: number) => `${completed} of ${due} due`,
+    nothingDue: "Nothing was due",
+    resolved: "Resolved",
+    resolvedDetail: (completed: number, failed: number) =>
+      `${completed} completed · ${failed} failed`,
+    overdue: "Overdue",
+    overdueDetail: "Right now",
+    activity: "Activity · 5 weeks",
+    activityLabel: "Days with completed tasks in this list over the last five weeks",
+    activityDay: (date: string, n: number) =>
+      `${date}: ${n} ${n === 1 ? "task completed" : "tasks completed"}`,
+    weekdays: ["M", "T", "W", "T", "F", "S", "S"],
+    recurring: "Recurring",
+    noRecurring: "No recurring tasks in this list.",
+    cadence: (type: "daily" | "weekly" | "monthly" | "yearly", interval: number) =>
+      interval > 1
+        ? `every ${interval} ${{ daily: "days", weekly: "weeks", monthly: "months", yearly: "years" }[type]}`
+        : { daily: "daily", weekly: "weekly", monthly: "monthly", yearly: "yearly" }[type],
+    timesOf: (completed: number, due: number) => `${completed} of ${due}`,
+    habits: "Habits with tasks here",
+    noHabits: "No habit has tasks in this list.",
+    seeHabits: "See",
+    seeHabitsLabel: "See habits",
+    habitDaysOf: (progress: number, target: number) => `${progress} of ${target} days`,
+    habitIndefinite: (days: number) => `${days} ${days === 1 ? "day" : "days"} · indefinite`,
+  },
 };
 
 export type Dictionary = typeof en;
