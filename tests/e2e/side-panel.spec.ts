@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-// El panel "Tu día" sólo se monta cuando cabe en el margen derecho sin mover
-// el contenido principal: desde 1728 px de ancho de ventana.
+// El panel "Tu día" sólo se monta desde 1728 px de ancho de ventana, y entonces
+// el contenido principal y el panel se centran juntos.
 const panel = (page: import("@playwright/test").Page) =>
   page.getByRole("complementary", { name: /^(Tu día|Your day)$/ });
 
 test.describe("side panel", () => {
-  test("appears at 1920 px beside the main content without moving it", async ({
+  test("appears at 1920 px beside the main content, both centered together", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -21,13 +21,12 @@ test.describe("side panel", () => {
     const home = (await page.getByTestId("home").boundingBox())!;
     const aside = (await panel(page).boundingBox())!;
 
-    // El main sigue centrado en el mismo sitio relativo (no se desplaza para
-    // hacer hueco) y con su ancho máximo; queda a la izquierda del panel,
-    // separado y sin solaparse; el panel no se sale de la ventana.
+    // El main conserva su ancho máximo y queda a la izquierda del panel,
+    // separado y sin solaparse; el bloque de los dos queda centrado en lo que
+    // deja la barra lateral, y el panel no se sale de la ventana.
     expect(home.width).toBeCloseTo(narrow.width, 0);
-    const centered = (viewport: number, box: { x: number; width: number }) =>
-      box.x + box.width / 2 - (64 + (viewport - 64) / 2);
-    expect(centered(1920, home)).toBeCloseTo(centered(1440, narrow), 0);
+    const groupCenter = (home.x + aside.x + aside.width) / 2;
+    expect(groupCenter).toBeCloseTo(64 + (1920 - 64) / 2, 0);
     expect(aside.width).toBeCloseTo(320, 0);
     expect(aside.x).toBeGreaterThanOrEqual(home.x + home.width + 32);
     expect(aside.x + aside.width).toBeLessThanOrEqual(1920);

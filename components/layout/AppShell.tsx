@@ -67,7 +67,13 @@ export function AppShell({
       {/* Content leaves room for the collapsed sidebar (desktop) and the
           bottom navbar (mobile) */}
       <main className="flex-1 pb-[var(--bottom-nav-h)] md:pb-0 md:pl-16">
-        <div className="mx-auto w-full max-w-4xl px-4 py-6 md:px-8">
+        {/* Con el panel lateral montado, contenido y panel se centran juntos:
+            el bloque visible va del contenido (a 32 del borde del contenedor)
+            al final del panel (64 + 320 más allá), así que su centro queda
+            192 px a la derecha del centro del contenedor, que se corre eso
+            (`-left-48`). `left` relativo no altera el layout ni crea un
+            contenedor para lo `fixed`, a diferencia de un transform. */}
+        <div className="relative mx-auto w-full max-w-4xl px-4 py-6 has-[[data-side-panel]]:-left-48 md:px-8">
           <LiveSyncProvider value={liveSync}>
             <PendingCountsProvider value={reportCounts}>
               {children}
