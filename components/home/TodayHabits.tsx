@@ -231,7 +231,7 @@ function HabitTaskRow({
       <CategoryIcon
         icon={list.icon}
         color={color}
-        className="mr-1 inline size-3.5 shrink-0 align-[-2px]"
+        className="mr-1.5 inline size-3.5 shrink-0 align-[-2px]"
       />
       <span className="sr-only">{listName}: </span>
     </>
