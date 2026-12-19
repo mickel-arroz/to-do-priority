@@ -10,13 +10,14 @@ import { parseDate } from "@/lib/recurrence";
 import {
   userWeek,
   weekCompletionPercent,
+  weekDeltaPoints,
   type HomePanelSummary,
 } from "@/lib/side-panel";
 import { cn } from "@/lib/utils";
 
 /**
  * La sección "Esta semana" del panel "Tu día": cumplidas, resueltas, vencidas
- * y mejor racha.
+ * y la comparación con el mismo tramo de la semana pasada.
  *
  * Las vencidas salen del estado del `TaskBoard`, así que cambian al instante
  * con lo que se resuelve o borra, y nunca del resumen, que podría llegar
@@ -43,7 +44,9 @@ export function WeekSummary({ summary }: { summary: HomePanelSummary | null }) {
 
   const stats = summary?.week;
   const percent = stats ? weekCompletionPercent(stats) : null;
-  const streak = summary?.bestStreak;
+  const previous = summary?.previousWeek;
+  const previousPercent = previous ? weekCompletionPercent(previous) : null;
+  const delta = stats && previous ? weekDeltaPoints(stats, previous) : null;
 
   return (
     <section
@@ -86,13 +89,22 @@ export function WeekSummary({ summary }: { summary: HomePanelSummary | null }) {
           detail={t.sidePanelWeek.overdueDetail}
         />
         <WeekCard
-          name="streak"
-          label={t.sidePanelWeek.bestStreak}
-          value={
-            summary ? (streak ? t.sidePanelWeek.streakDays(streak.value) : "—") : null
+          name="vs-last-week"
+          label={t.sidePanelWeek.vsLastWeek}
+          value={summary ? (delta === null ? "—" : t.sidePanelWeek.deltaPoints(delta)) : null}
+          valueClassName={
+            delta === null || delta === 0
+              ? undefined
+              : delta > 0
+                ? "text-success"
+                : "text-failure"
           }
-          valueClassName={streak ? "text-streak" : undefined}
-          detail={summary && (streak ? streak.habitName : t.sidePanelWeek.noStreak)}
+          detail={
+            summary &&
+            (previousPercent === null
+              ? t.sidePanelWeek.noLastWeek
+              : t.sidePanelWeek.lastWeekDetail(previousPercent))
+          }
         />
       </div>
     </section>

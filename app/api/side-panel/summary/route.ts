@@ -12,6 +12,7 @@ import {
   buildCategoryPanelSummary,
   buildHomePanelSummary,
   categoryWindow,
+  previousWeekSpan,
   toHabitLinkedTasks,
   userWeek,
   type CategoryHabitLink,
@@ -24,8 +25,8 @@ import type { Habit, HabitLog, Task } from "@/lib/types";
 /**
  * El resumen del panel lateral: sólo lo que el cliente no puede derivar del
  * estado del `TaskBoard`. Recibe el mismo `scope` que `GET /api/tasks/board`,
- * validado con el mismo parser: `home` (las cifras de la semana del usuario,
- * la mejor racha y los hábitos que hoy piden algo) o `category` (las métricas
+ * validado con el mismo parser: `home` (las cifras de la semana del usuario y
+ * del mismo tramo de la anterior, y los hábitos que hoy piden algo) o `category` (las métricas
  * de esa lista en los últimos 30 días). El cálculo vive en `lib/side-panel`;
  * aquí sólo se lee y se delega.
  */
@@ -39,12 +40,14 @@ export async function GET(request: Request) {
 
   const { today } = await getUserToday();
   const week = userWeek(today);
+  // Desde el lunes de la semana pasada, para compararla con esta
+  const previous = previousWeekSpan(today);
 
   const [tasks, habits, logs, links] = await Promise.all([
     ctx.supabase
       .from("tasks")
       .select("status, due_date")
-      .gte("due_date", week.start)
+      .gte("due_date", previous.start)
       .lte("due_date", week.end),
     ctx.supabase.from("habits").select("*").order("created_at"),
     ctx.supabase.from("habit_logs").select("*"),

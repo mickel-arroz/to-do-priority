@@ -315,9 +315,10 @@ export const en = {
       `${completed} completed · ${failed} failed`,
     overdue: "Overdue",
     overdueDetail: "Right now",
-    bestStreak: "Best streak",
-    streakDays: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
-    noStreak: "No active streak",
+    vsLastWeek: "Vs. last week",
+    deltaPoints: (n: number) => `${n > 0 ? "+" : ""}${n} pts`,
+    lastWeekDetail: (percent: number) => `${percent}% last week`,
+    noLastWeek: "No data from last week",
   },
   sidePanelList: {
     title: "This list",

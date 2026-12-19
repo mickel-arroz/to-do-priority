@@ -68,7 +68,8 @@ function summary(partial: {
   due: number;
   completed: number;
   failed: number;
-  bestStreak?: HomePanelSummary["bestStreak"];
+  /** El mismo tramo de la semana pasada; por defecto 1 de 3 (33 %) */
+  previous?: { due: number; completed: number; failed: number };
 }): HomePanelSummary {
   return {
     week: {
@@ -78,10 +79,11 @@ function summary(partial: {
       completed: partial.completed,
       failed: partial.failed,
     },
-    bestStreak:
-      partial.bestStreak === undefined
-        ? { value: 5, habitId: "h1", habitName: "Leer" }
-        : partial.bestStreak,
+    previousWeek: {
+      start: "2026-10-05",
+      end: "2026-10-07",
+      ...(partial.previous ?? { due: 3, completed: 1, failed: 1 }),
+    },
     todayHabits: [],
   };
 }
@@ -175,8 +177,9 @@ describe("Esta semana en el panel de Inicio", { timeout: 20_000 }, () => {
     expect(card("resolved")).toHaveTextContent("3");
     expect(card("resolved")).toHaveTextContent("2 cumplidas · 1 fallada");
     expect(card("overdue")).toHaveTextContent("2");
-    expect(card("streak")).toHaveTextContent("5 días");
-    expect(card("streak")).toHaveTextContent("Leer");
+    // 67 % frente a 33 % en el mismo tramo de la semana pasada
+    expect(card("vs-last-week")).toHaveTextContent("+34 pts");
+    expect(card("vs-last-week")).toHaveTextContent("33% la semana pasada");
   });
 
   it("la tarjeta de vencidas es sólo un contador, sin enlaces ni botones", () => {
@@ -185,15 +188,26 @@ describe("Esta semana en el panel de Inicio", { timeout: 20_000 }, () => {
     expect(within(card("overdue")).queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("sin nada que venciera ni rachas, lo dice en vez de inventar cifras", async () => {
+  it("si la semana va peor que la pasada, lo marca en negativo", async () => {
     vi.mocked(api.sidePanel.summary).mockResolvedValue(
-      summary({ due: 0, completed: 0, failed: 0, bestStreak: null })
+      summary({ due: 4, completed: 1, failed: 0, previous: { due: 2, completed: 2, failed: 0 } })
+    );
+    renderHome({});
+
+    await waitFor(() => expect(card("vs-last-week")).toHaveTextContent("-75 pts"));
+    expect(card("vs-last-week")).toHaveTextContent("100% la semana pasada");
+  });
+
+  it("sin nada que venciera esta semana ni la pasada, lo dice en vez de inventar cifras", async () => {
+    vi.mocked(api.sidePanel.summary).mockResolvedValue(
+      summary({ due: 0, completed: 0, failed: 0, previous: { due: 0, completed: 0, failed: 0 } })
     );
     renderHome({});
 
     await waitFor(() => expect(card("completed")).toHaveTextContent("—"));
     expect(card("completed")).toHaveTextContent("Nada vencía aún");
-    expect(card("streak")).toHaveTextContent("Sin racha activa");
+    expect(card("vs-last-week")).toHaveTextContent("—");
+    expect(card("vs-last-week")).toHaveTextContent("Sin datos de la semana pasada");
   });
 
   it("resolver una vencida en el main baja el contador al instante", async () => {
@@ -300,6 +314,7 @@ describe("Esta semana en el panel de Inicio", { timeout: 20_000 }, () => {
     await waitFor(() => expect(card("completed")).toHaveTextContent("2 of 3 due"));
     expect(card("resolved")).toHaveTextContent("2 completed · 1 failed");
     expect(card("overdue")).toHaveTextContent("Overdue");
-    expect(card("streak")).toHaveTextContent("5 days");
+    expect(card("vs-last-week")).toHaveTextContent("+34 pts");
+    expect(card("vs-last-week")).toHaveTextContent("33% last week");
   });
 });

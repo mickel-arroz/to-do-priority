@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildHomePanelSummary, userWeek, weekCompletionPercent } from "@/lib/side-panel";
+import {
+  buildHomePanelSummary,
+  userWeek,
+  weekCompletionPercent,
+  weekDeltaPoints,
+} from "@/lib/side-panel";
 import type { Habit, HabitLog, TaskStatus } from "@/lib/types";
 
 /** Miércoles: la semana va del lunes 12 al domingo 18 de octubre de 2026. */
@@ -110,78 +115,57 @@ function logs(habitId: string, ...dates: string[]): HabitLog[] {
   }));
 }
 
-function dueOn(habitId: string, ...dates: string[]) {
-  return dates.map((due_date) => ({ habit_id: habitId, due_date }));
-}
-
-describe("buildHomePanelSummary: la mejor racha", () => {
-  it("sin hábitos no hay mejor racha", () => {
-    expect(summary([]).bestStreak).toBeNull();
+describe("buildHomePanelSummary: la semana pasada", () => {
+  it("es el mismo tramo de la semana anterior: de su lunes al mismo día de la semana", () => {
+    // Hoy es miércoles 14: la semana pasada cuenta del lunes 5 al miércoles 7
+    expect(summary([]).previousWeek).toMatchObject({ start: "2026-10-05", end: "2026-10-07" });
   });
 
-  it("es la racha actual más alta, con el nombre de su hábito", () => {
-    const { bestStreak } = summary([], {
-      habits: [habit({ id: "leer", name: "Leer" }), habit({ id: "correr", name: "Correr" })],
-      logs: [
-        ...logs("leer", "2026-10-12", "2026-10-13"),
-        ...logs("correr", "2026-10-11", "2026-10-12", "2026-10-13"),
-      ],
-      taskDays: [
-        ...dueOn("leer", "2026-10-12", "2026-10-13"),
-        ...dueOn("correr", "2026-10-11", "2026-10-12", "2026-10-13"),
-      ],
-    });
-    expect(bestStreak).toEqual({ value: 3, habitId: "correr", habitName: "Correr" });
+  it("cuenta lo que vencía en ese tramo, en cualquier estado", () => {
+    const previous = summary([
+      task("yes", "2026-10-05"),
+      task("yes", "2026-10-06"),
+      task("no", "2026-10-07"),
+      // Sigue pendiente: ya vencía, entra en el denominador
+      task("pending", "2026-10-06"),
+      // Jueves 8: después del mismo día de la semana, no cuenta
+      task("yes", "2026-10-08"),
+      // Domingo 4: de la semana anterior a la pasada
+      task("yes", "2026-10-04"),
+      // Esta semana
+      task("yes", "2026-10-12"),
+    ]).previousWeek;
+    expect(previous).toMatchObject({ completed: 2, failed: 1, due: 4 });
   });
 
-  it("los días neutros no rompen la racha", () => {
-    // Una tarea lunes, miércoles y viernes: martes y jueves no piden nada
-    const { bestStreak } = summary([], {
-      habits: [habit({ id: "gym", name: "Gym" })],
-      logs: logs("gym", "2026-10-05", "2026-10-07", "2026-10-09", "2026-10-12"),
-      taskDays: dueOn("gym", "2026-10-05", "2026-10-07", "2026-10-09", "2026-10-12", "2026-10-14"),
+  it("un lunes compara sólo con el lunes anterior", () => {
+    const result = buildHomePanelSummary({
+      tasks: [task("yes", "2026-10-05"), task("no", "2026-10-06")],
+      habits: [],
+      logs: [],
+      taskDays: [],
+      today: "2026-10-12",
     });
-    expect(bestStreak).toEqual({ value: 4, habitId: "gym", habitName: "Gym" });
+    expect(result.previousWeek).toMatchObject({
+      start: "2026-10-05",
+      end: "2026-10-05",
+      completed: 1,
+      due: 1,
+    });
+  });
+});
+
+describe("weekDeltaPoints", () => {
+  it("son los puntos de diferencia entre los porcentajes redondeados", () => {
+    // 75 % frente a 67 %
+    expect(weekDeltaPoints({ completed: 3, due: 4 }, { completed: 2, due: 3 })).toBe(8);
+    expect(weekDeltaPoints({ completed: 1, due: 4 }, { completed: 1, due: 2 })).toBe(-25);
+    expect(weekDeltaPoints({ completed: 1, due: 2 }, { completed: 2, due: 4 })).toBe(0);
   });
 
-  it("un día fallado corta la racha actual", () => {
-    const { bestStreak } = summary([], {
-      habits: [habit({ id: "gym", name: "Gym" })],
-      logs: logs("gym", "2026-10-10", "2026-10-11", "2026-10-13"),
-      taskDays: dueOn("gym", "2026-10-10", "2026-10-11", "2026-10-12", "2026-10-13"),
-    });
-    expect(bestStreak?.value).toBe(1);
-  });
-
-  it("no cuenta los hábitos terminados", () => {
-    const { bestStreak } = summary([], {
-      habits: [
-        // Alcanzó su objetivo de 3 días
-        habit({ id: "hecho", target_days: 3 }),
-        // Su fecha de fin ya pasó
-        habit({ id: "acabado", end_date: "2026-10-13" }),
-        habit({ id: "vivo", name: "Vivo" }),
-      ],
-      logs: [
-        ...logs("hecho", "2026-10-11", "2026-10-12", "2026-10-13"),
-        ...logs("acabado", "2026-10-11", "2026-10-12", "2026-10-13"),
-        ...logs("vivo", "2026-10-13"),
-      ],
-      taskDays: [
-        ...dueOn("hecho", "2026-10-11", "2026-10-12", "2026-10-13"),
-        ...dueOn("acabado", "2026-10-11", "2026-10-12", "2026-10-13"),
-        ...dueOn("vivo", "2026-10-13"),
-      ],
-    });
-    expect(bestStreak).toEqual({ value: 1, habitId: "vivo", habitName: "Vivo" });
-  });
-
-  it("si ningún hábito activo lleva racha, no hay mejor racha", () => {
-    const { bestStreak } = summary([], {
-      habits: [habit({ id: "gym" })],
-      taskDays: dueOn("gym", "2026-10-13"),
-    });
-    expect(bestStreak).toBeNull();
+  it("sin nada que venciera en alguna de las dos no hay comparación", () => {
+    expect(weekDeltaPoints({ completed: 0, due: 0 }, { completed: 2, due: 3 })).toBeNull();
+    expect(weekDeltaPoints({ completed: 2, due: 3 }, { completed: 0, due: 0 })).toBeNull();
   });
 });
 

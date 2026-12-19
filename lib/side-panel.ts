@@ -1,4 +1,4 @@
-import { addDays, startOfWeek } from "date-fns";
+import { addDays, subDays, startOfWeek } from "date-fns";
 import {
   computeHabitProgress,
   groupTaskDaysByHabit,
@@ -8,7 +8,10 @@ import { formatDate, parseDate } from "@/lib/recurrence";
 import { recurrenceSeriesKey } from "@/lib/tasks";
 import type { Habit, HabitLog, Task, TaskStatus } from "@/lib/types";
 
-/** Una semana de calendario, de lunes a domingo, ambos incluidos (yyyy-MM-dd). */
+/**
+ * Un tramo de días, ambos incluidos (yyyy-MM-dd). `userWeek` da la semana de
+ * calendario, de lunes a domingo; `previousWeekSpan`, un trozo de la anterior.
+ */
 export type Week = { start: string; end: string };
 
 /**
@@ -31,8 +34,17 @@ export type WeekStats = Week & {
   failed: number;
 };
 
-/** La racha actual más alta entre los hábitos activos, o null si no hay ninguna. */
-export type BestStreak = { value: number; habitId: string; habitName: string } | null;
+/**
+ * El mismo tramo de la semana anterior: de su lunes al mismo día de la semana
+ * que hoy. Comparar con la semana pasada entera castigaría cada lunes.
+ */
+export function previousWeekSpan(today: string): Week {
+  const { start } = userWeek(today);
+  return {
+    start: formatDate(subDays(parseDate(start), 7)),
+    end: formatDate(subDays(parseDate(today), 7)),
+  };
+}
 
 /** Una tarea vinculada a un hábito que vence hoy. */
 export type TodayHabitTask = Pick<Task, "id" | "title" | "status">;
@@ -65,7 +77,11 @@ export function toHabitLinkedTasks(
 /** Lo que el panel "Tu día" no puede derivar del estado del `TaskBoard`. */
 export type HomePanelSummary = {
   week: WeekStats;
-  bestStreak: BestStreak;
+  /**
+   * El mismo tramo de la semana anterior (`previousWeekSpan`): todo lo que
+   * vencía en él, en cualquier estado, porque ya vencía
+   */
+  previousWeek: WeekStats;
   todayHabits: TodayHabit[];
 };
 
@@ -79,7 +95,7 @@ export type HabitLinkedTask = {
 };
 
 export type HomePanelInput = {
-  /** Las tareas con vencimiento en la semana, en cualquier estado */
+  /** Las tareas con vencimiento en la semana o en la anterior, en cualquier estado */
   tasks: Pick<Task, "status" | "due_date">[];
   habits: Habit[];
   logs: HabitLog[];
@@ -114,9 +130,19 @@ export function buildHomePanelSummary(input: HomePanelInput): HomePanelSummary {
     (t) => t.status === "pending" && t.due_date <= input.today
   ).length;
 
+  const previous = previousWeekSpan(input.today);
+  const inPrevious = input.tasks.filter(
+    (t) => t.due_date >= previous.start && t.due_date <= previous.end
+  );
+
   return {
     week: { ...week, due: completed + failed + pendingDue, completed, failed },
-    bestStreak: bestCurrentStreak(input),
+    previousWeek: {
+      ...previous,
+      due: inPrevious.length,
+      completed: inPrevious.filter((t) => t.status === "yes").length,
+      failed: inPrevious.filter((t) => t.status === "no").length,
+    },
     todayHabits: habitsDueToday(input),
   };
 }
@@ -178,24 +204,17 @@ function habitProgress(
 }
 
 /**
- * La racha actual más alta entre los hábitos activos: ni terminados ni con la
- * fecha de fin ya pasada. Las rachas salen de `computeHabitProgress`, con sus
- * reglas de días neutros y fallados (ADR 0005, 0008 y 0009). En un empate
- * gana el primero de la lista; sin ninguna racha viva, null.
+ * Puntos de diferencia entre el porcentaje de cumplidas de esta semana y el
+ * del mismo tramo de la anterior, ya redondeados como se muestran; null si en
+ * alguna de las dos no vencía nada.
  */
-function bestCurrentStreak(input: HomePanelInput): BestStreak {
-  const { habits, taskDays, today } = input;
-  const daysByHabit = groupTaskDaysByHabit(taskDays);
-  let best: BestStreak = null;
-  for (const habit of habits) {
-    if (!isActiveOn(habit, today)) continue;
-    const progress = habitProgress(habit, input, daysByHabit);
-    if (progress.isFinished || progress.currentStreak === 0) continue;
-    if (!best || progress.currentStreak > best.value) {
-      best = { value: progress.currentStreak, habitId: habit.id, habitName: habit.name };
-    }
-  }
-  return best;
+export function weekDeltaPoints(
+  current: Pick<WeekStats, "completed" | "due">,
+  previous: Pick<WeekStats, "completed" | "due">
+): number | null {
+  const now = weekCompletionPercent(current);
+  const before = weekCompletionPercent(previous);
+  return now === null || before === null ? null : now - before;
 }
 
 /** El porcentaje de la tarjeta Cumplidas, o null si esta semana no vencía nada. */

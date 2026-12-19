@@ -123,7 +123,7 @@ function renderHome(data: HomeData, locale: Locale = "es") {
 function summary(todayHabits: TodayHabit[]): HomePanelSummary {
   return {
     week: { start: "2026-10-12", end: "2026-10-18", due: 0, completed: 0, failed: 0 },
-    bestStreak: null,
+    previousWeek: { start: "2026-10-05", end: "2026-10-07", due: 0, completed: 0, failed: 0 },
     todayHabits,
   };
 }

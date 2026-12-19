@@ -25,6 +25,10 @@ const C1 = "11111111-1111-4111-8111-111111111111";
 type TaskRow = { id: string; status: string; due_date: string };
 
 const TASKS: TaskRow[] = [
+  // Martes de la semana pasada: dentro del tramo que se compara (lun 5 – mié 7)
+  { id: "mar-pasado", status: "yes", due_date: "2026-10-06" },
+  // Jueves de la semana pasada: fuera del tramo
+  { id: "jue-pasado", status: "no", due_date: "2026-10-08" },
   { id: "dom-anterior", status: "yes", due_date: "2026-10-11" },
   { id: "lun", status: "yes", due_date: "2026-10-12" },
   { id: "mar", status: "no", due_date: "2026-10-13" },
@@ -133,7 +137,7 @@ describe("GET /api/side-panel/summary", () => {
 
 
   describe("alcance home", () => {
-    it("devuelve las cifras de la semana del usuario y la mejor racha", async () => {
+    it("devuelve las cifras de la semana del usuario y del mismo tramo de la anterior", async () => {
       withDb();
       const res = await get("?scope=home");
       expect(res.status).toBe(200);
@@ -146,7 +150,13 @@ describe("GET /api/side-panel/summary", () => {
           completed: 2,
           failed: 1,
         },
-        bestStreak: { value: 3, habitId: "h-leer", habitName: "Leer" },
+        previousWeek: {
+          start: "2026-10-05",
+          end: "2026-10-07",
+          due: 1,
+          completed: 1,
+          failed: 0,
+        },
         todayHabits: [
           {
             habitId: "h-leer",
@@ -166,9 +176,11 @@ describe("GET /api/side-panel/summary", () => {
       expect(body.week).toMatchObject({
         start: "2026-10-05",
         end: "2026-10-11",
-        due: 1,
-        completed: 1,
+        // mar-pasado, jue-pasado y dom-anterior
+        due: 3,
+        completed: 2,
       });
+      expect(body.previousWeek).toMatchObject({ start: "2026-09-28", end: "2026-10-04" });
     });
   });
 

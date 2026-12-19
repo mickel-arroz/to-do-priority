@@ -321,9 +321,10 @@ export const es: Dictionary = {
       `${completed} ${completed === 1 ? "cumplida" : "cumplidas"} · ${failed} ${failed === 1 ? "fallada" : "falladas"}`,
     overdue: "Vencidas",
     overdueDetail: "Ahora mismo",
-    bestStreak: "Mejor racha",
-    streakDays: (n: number) => `${n} ${n === 1 ? "día" : "días"}`,
-    noStreak: "Sin racha activa",
+    vsLastWeek: "Vs. semana pasada",
+    deltaPoints: (n: number) => `${n > 0 ? "+" : ""}${n} pts`,
+    lastWeekDetail: (percent: number) => `${percent}% la semana pasada`,
+    noLastWeek: "Sin datos de la semana pasada",
   },
   sidePanelList: {
     title: "Esta lista",
