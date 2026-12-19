@@ -293,6 +293,20 @@ export const en = {
       "Your streak thanks you",
     ],
   },
+  sidePanelWeek: {
+    title: "This week",
+    completed: "Completed",
+    completedDetail: (completed: number, due: number) => `${completed} of ${due} due`,
+    nothingDue: "Nothing due yet",
+    resolved: "Resolved",
+    resolvedDetail: (completed: number, failed: number) =>
+      `${completed} completed · ${failed} failed`,
+    overdue: "Overdue",
+    overdueDetail: "Right now",
+    bestStreak: "Best streak",
+    streakDays: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
+    noStreak: "No active streak",
+  },
 };
 
 export type Dictionary = typeof en;

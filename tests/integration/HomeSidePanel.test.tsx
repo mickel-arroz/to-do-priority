@@ -25,6 +25,8 @@ vi.mock("@/lib/api/client", () => ({
       update: vi.fn(),
       remove: vi.fn(),
     },
+    // El resumen de la semana tiene su propio test: aquí nunca contesta
+    sidePanel: { summary: vi.fn(() => new Promise(() => {})) },
   },
   ApiError: class extends Error {},
 }));

@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { enUS, es as esLocale } from "date-fns/locale";
 import { NextFocus } from "@/components/home/NextFocus";
 import { TodayProgressRing } from "@/components/home/TodayProgressRing";
+import { WeekSummary } from "@/components/home/WeekSummary";
 import { SidePanel } from "@/components/layout/SidePanel";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { parseDate } from "@/lib/recurrence";
@@ -40,6 +41,7 @@ export function HomeSidePanel({ today, success, failure, pending }: HomeSidePane
         <TodayProgressRing success={success} failure={failure} pending={pending} />
       </section>
       <NextFocus />
+      <WeekSummary />
     </SidePanel>
   );
 }
