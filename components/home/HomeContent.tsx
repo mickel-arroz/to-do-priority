@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DailyAdvice } from "@/components/advice/DailyAdvice";
 import { CategoryIcon } from "@/components/categories/CategoryIcon";
 import { CompletedSection } from "@/components/home/CompletedSection";
+import { HomeSidePanel } from "@/components/home/HomeSidePanel";
 import { PendingSection } from "@/components/home/PendingSection";
 import { TaskSearch } from "@/components/home/TaskSearch";
 import { TaskSection } from "@/components/home/TaskSection";
@@ -75,7 +76,8 @@ function HomeSections({
   const failure = completedToday.filter((task) => task.status === "no").length;
 
   return (
-    <div className="space-y-6" data-testid="home">
+    // `relative`: el panel lateral se coloca en el margen respecto a este bloque
+    <div className="relative space-y-6" data-testid="home">
       <PageHeader
         title={`${greeting}${userName ? `, ${userName.split(" ")[0]}` : ""}`}
         actions={
@@ -138,6 +140,13 @@ function HomeSections({
           </TaskSection>
         );
       })}
+
+      <HomeSidePanel
+        today={today}
+        success={success}
+        failure={failure}
+        pending={pending.length}
+      />
     </div>
   );
 }

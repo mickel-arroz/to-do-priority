@@ -85,6 +85,12 @@ export const es: Dictionary = {
     emptyCompleted: "Aún no hay tareas completadas",
     streak: "días de racha",
   },
+  sidePanel: {
+    yourDay: "Tu día",
+    todayProgress: "Progreso de hoy",
+    progressRingLabel: (done: number, total: number) =>
+      `${done}/${total} tareas de hoy resueltas`,
+  },
   tasks: {
     newTask: "Nueva tarea",
     searchTasks: "Buscar tareas",

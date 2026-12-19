@@ -81,6 +81,12 @@ export const en = {
     emptyCompleted: "Nothing completed yet",
     streak: "day streak",
   },
+  sidePanel: {
+    yourDay: "Your day",
+    todayProgress: "Today's progress",
+    progressRingLabel: (done: number, total: number) =>
+      `${done}/${total} of today's tasks resolved`,
+  },
   tasks: {
     newTask: "New task",
     searchTasks: "Search tasks",
