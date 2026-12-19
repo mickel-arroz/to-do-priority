@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { enUS, es as esLocale } from "date-fns/locale";
@@ -8,7 +8,7 @@ import { StreakBadge } from "@/components/habits/StreakBadge";
 import { SidePanel } from "@/components/layout/SidePanel";
 import { useTaskBoard } from "@/components/tasks/TaskBoard";
 import { Progress } from "@/components/ui/progress";
-import { api } from "@/lib/api/client";
+import { usePanelSummary } from "@/hooks/usePanelSummary";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { parseDate } from "@/lib/recurrence";
 import {
@@ -52,22 +52,7 @@ export function CategorySidePanel({ categoryId }: { categoryId: string }) {
 function CategorySummary({ categoryId }: { categoryId: string }) {
   const { t } = useLocale();
   const board = useTaskBoard();
-  const [summary, setSummary] = useState<CategoryPanelSummary | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api.sidePanel
-      .summary({ kind: "category", categoryId })
-      .then((data) => {
-        if (!cancelled) setSummary(data);
-      })
-      // Sin respuesta se quedan los últimos valores; el siguiente cambio
-      // guardado lo vuelve a intentar
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [categoryId, board.completedVersion, board.today]);
+  const summary = usePanelSummary({ kind: "category", categoryId });
 
   const overdue = board.tasks.filter(
     (task) => task.category_id === categoryId && task.due_date < board.today

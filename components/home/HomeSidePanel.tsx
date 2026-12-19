@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { enUS, es as esLocale } from "date-fns/locale";
 import { NextFocus } from "@/components/home/NextFocus";
@@ -8,11 +7,9 @@ import { TodayHabits } from "@/components/home/TodayHabits";
 import { TodayProgressRing } from "@/components/home/TodayProgressRing";
 import { WeekSummary } from "@/components/home/WeekSummary";
 import { SidePanel } from "@/components/layout/SidePanel";
-import { useTaskBoard } from "@/components/tasks/TaskBoard";
-import { api } from "@/lib/api/client";
+import { usePanelSummary } from "@/hooks/usePanelSummary";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { parseDate } from "@/lib/recurrence";
-import type { HomePanelSummary } from "@/lib/side-panel";
 
 type HomeSidePanelProps = {
   /** El día del usuario, yyyy-MM-dd */
@@ -40,7 +37,7 @@ export function HomeSidePanel(props: HomeSidePanelProps) {
 /** El contenido del panel: sólo existe (y pide el resumen) con el panel montado. */
 function HomeSidePanelSections({ today, success, failure, pending }: HomeSidePanelProps) {
   const { locale, t } = useLocale();
-  const summary = useHomePanelSummary();
+  const summary = usePanelSummary({ kind: "home" });
   const dateLocale = locale === "es" ? esLocale : enUS;
 
   return (
@@ -64,31 +61,3 @@ function HomeSidePanelSections({ today, success, failure, pending }: HomeSidePan
   );
 }
 
-/**
- * `GET /api/side-panel/summary` de Inicio, que se vuelve a pedir con cada
- * cambio guardado del board (que incluye los avisos en vivo de otras pestañas)
- * y con cada cambio del día del usuario. Null hasta que llega el primero;
- * mientras se recarga se quedan los últimos valores. Sólo se monta con el
- * panel, así que por debajo del breakpoint no pide nada.
- */
-function useHomePanelSummary(): HomePanelSummary | null {
-  const board = useTaskBoard();
-  const [summary, setSummary] = useState<HomePanelSummary | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api.sidePanel
-      .summary({ kind: "home" })
-      .then((data) => {
-        if (!cancelled) setSummary(data);
-      })
-      // Sin respuesta se quedan los últimos valores; el siguiente cambio
-      // guardado lo vuelve a intentar
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [board.completedVersion, board.today]);
-
-  return summary;
-}

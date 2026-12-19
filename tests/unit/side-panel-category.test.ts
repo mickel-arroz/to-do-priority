@@ -271,4 +271,12 @@ describe("buildCategoryPanelSummary: hábitos con tareas aquí", () => {
     });
     expect(result.habits).toEqual([]);
   });
+
+  it("deja fuera los hábitos que aún no empiezan, como en Tu día", () => {
+    const result = summary([], {
+      habits: [habit("h-futuro", "Futuro", { start_date: "2026-10-20" })],
+      links: [{ habit_id: "h-futuro", category_id: LIST, due_date: "2026-10-20" }],
+    });
+    expect(result.habits).toEqual([]);
+  });
 });

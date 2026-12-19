@@ -27,7 +27,7 @@ export function sortByDateAndPriority(tasks: Task[]): Task[] {
  * `recurrence_parent_id` apuntando al original, así que todas las repeticiones
  * comparten clave. Una tarea sin recurrencia es su propia serie.
  */
-export function recurrenceSeriesKey(task: Task): string {
+export function recurrenceSeriesKey(task: Pick<Task, "id" | "recurrence_parent_id">): string {
   return task.recurrence_parent_id ?? task.id;
 }
 

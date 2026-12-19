@@ -5,6 +5,7 @@ import {
   type LinkedTaskDay,
 } from "@/lib/habits";
 import { formatDate, parseDate } from "@/lib/recurrence";
+import { recurrenceSeriesKey } from "@/lib/tasks";
 import type { Habit, HabitLog, Task, TaskStatus } from "@/lib/types";
 
 /** Una semana de calendario, de lunes a domingo, ambos incluidos (yyyy-MM-dd). */
@@ -153,14 +154,19 @@ function habitsDueToday(input: HomePanelInput): TodayHabit[] {
   return result;
 }
 
-/** Ya empezó y su fecha de fin, si tiene, no pasó. */
+/**
+ * Un hábito activo hoy: ya empezó y su fecha de fin, si tiene, no pasó. Los
+ * terminados por objetivo se descartan aparte, con su progreso. La misma regla
+ * en todas las secciones del panel.
+ */
 function isActiveOn(habit: Habit, today: string): boolean {
   return habit.start_date <= today && (habit.end_date === null || habit.end_date >= today);
 }
 
+/** `computeHabitProgress` de un hábito con sus logs y sus días con tarea. */
 function habitProgress(
   habit: Habit,
-  { logs, today }: HomePanelInput,
+  { logs, today }: { logs: HabitLog[]; today: string },
   daysByHabit: ReturnType<typeof groupTaskDaysByHabit>
 ) {
   return computeHabitProgress(
@@ -182,7 +188,7 @@ function bestCurrentStreak(input: HomePanelInput): BestStreak {
   const daysByHabit = groupTaskDaysByHabit(taskDays);
   let best: BestStreak = null;
   for (const habit of habits) {
-    if (habit.end_date !== null && habit.end_date < today) continue;
+    if (!isActiveOn(habit, today)) continue;
     const progress = habitProgress(habit, input, daysByHabit);
     if (progress.isFinished || progress.currentStreak === 0) continue;
     if (!best || progress.currentStreak > best.value) {
@@ -370,7 +376,7 @@ function buildRecurring(
     if (t.recurrence_type === "none") continue;
     const counts = dueInWindow(t);
     if (!counts && t.status !== "pending") continue;
-    const seriesId = t.recurrence_parent_id ?? t.id;
+    const seriesId = recurrenceSeriesKey(t);
     const entry = bySeries.get(seriesId) ?? {
       latest: t,
       stats: {
@@ -416,13 +422,8 @@ function buildCategoryHabits({
   const result: CategoryHabitStats[] = [];
   for (const habit of habits) {
     if (!here.has(habit.id)) continue;
-    if (habit.end_date !== null && habit.end_date < today) continue;
-    const progress = computeHabitProgress(
-      habit,
-      logs.filter((l) => l.habit_id === habit.id),
-      daysByHabit.get(habit.id) ?? [],
-      today
-    );
+    if (!isActiveOn(habit, today)) continue;
+    const progress = habitProgress(habit, { logs, today }, daysByHabit);
     if (progress.isFinished) continue;
     result.push({
       habitId: habit.id,
