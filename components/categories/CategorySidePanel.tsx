@@ -8,6 +8,7 @@ import { StreakBadge } from "@/components/habits/StreakBadge";
 import { SidePanel } from "@/components/layout/SidePanel";
 import { useTaskBoard } from "@/components/tasks/TaskBoard";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePanelSummary } from "@/hooks/usePanelSummary";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { parseDate } from "@/lib/recurrence";
@@ -108,7 +109,7 @@ function CategorySummary({ categoryId }: { categoryId: string }) {
 
 /**
  * Una tarjeta de cifra. `value` null significa que el primer resumen aún no
- * llegó: se reserva el hueco para que nada salte al llegar. El detalle va en
+ * llegó: un skeleton del mismo alto ocupa su hueco para que nada salte. El detalle va en
  * el `title`, porque en un tercio del panel no cabe.
  */
 function StatCard({
@@ -131,15 +132,13 @@ function StatCard({
       title={detail ?? undefined}
     >
       <div className="truncate text-xs text-muted-foreground">{label}</div>
-      <div
-        className={cn(
-          "mt-0.5 truncate text-2xl font-bold tabular-nums",
-          value === null && "text-muted-foreground",
-          valueClassName
-        )}
-      >
-        {value ?? "…"}
-      </div>
+      {value === null ? (
+        <Skeleton className="mt-0.5 h-8 w-12" data-testid="side-panel-skeleton" />
+      ) : (
+        <div className={cn("mt-0.5 truncate text-2xl font-bold tabular-nums", valueClassName)}>
+          {value}
+        </div>
+      )}
     </div>
   );
 }
@@ -148,17 +147,21 @@ function Section({
   title,
   action,
   testId,
+  loading,
   children,
 }: {
   title: string;
   action?: ReactNode;
   testId: string;
+  /** El primer resumen aún no llegó */
+  loading: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
   return (
     <section
       aria-labelledby={titleId}
+      aria-busy={loading}
       className="flex flex-col gap-2 rounded-xl border bg-card p-4 text-card-foreground"
       data-testid={testId}
     >
@@ -182,7 +185,7 @@ function ActivitySection({ summary }: { summary: CategoryPanelSummary | null }) 
   const dateLocale = locale === "es" ? esLocale : enUS;
 
   return (
-    <Section title={t.sidePanelList.activity} testId="list-activity">
+    <Section title={t.sidePanelList.activity} testId="list-activity" loading={!summary}>
       <div
         role="img"
         aria-label={t.sidePanelList.activityLabel}
@@ -211,7 +214,7 @@ function ActivitySection({ summary }: { summary: CategoryPanelSummary | null }) 
               );
             })
           : Array.from({ length: 35 }, (_, i) => (
-              <span key={i} className="h-7 rounded-sm bg-muted" />
+              <Skeleton key={i} className="h-7 rounded-sm" data-testid="side-panel-skeleton" />
             ))}
       </div>
       <div
@@ -229,9 +232,20 @@ function ActivitySection({ summary }: { summary: CategoryPanelSummary | null }) 
 function RecurringSection({ summary }: { summary: CategoryPanelSummary | null }) {
   const { t } = useLocale();
   return (
-    <Section title={t.sidePanelList.recurring} testId="list-recurring">
+    <Section title={t.sidePanelList.recurring} testId="list-recurring" loading={!summary}>
       {!summary ? (
-        <div className="h-8" />
+        <ul className="flex flex-col">
+          {[0, 1, 2].map((i) => (
+            <li
+              key={i}
+              className="flex min-h-8 items-center justify-between gap-3"
+              data-testid="side-panel-skeleton"
+            >
+              <Skeleton className="h-3.5 w-2/5" />
+              <Skeleton className="h-3.5 w-1/3" />
+            </li>
+          ))}
+        </ul>
       ) : summary.recurring.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t.sidePanelList.noRecurring}</p>
       ) : (
@@ -263,6 +277,7 @@ function HabitsSection({ summary }: { summary: CategoryPanelSummary | null }) {
     <Section
       title={t.sidePanelList.habits}
       testId="list-habits"
+      loading={!summary}
       action={
         <Link
           href="/habits"
@@ -274,7 +289,18 @@ function HabitsSection({ summary }: { summary: CategoryPanelSummary | null }) {
       }
     >
       {!summary ? (
-        <div className="h-8" />
+        <ul className="flex flex-col gap-3">
+          {[0, 1].map((i) => (
+            <li key={i} className="flex flex-col gap-1.5" data-testid="side-panel-skeleton">
+              <div className="flex min-h-11 items-center gap-2">
+                <Skeleton className="h-4 flex-1" />
+                <Skeleton className="h-5 w-9 rounded-full" />
+              </div>
+              <Skeleton className="h-1.5 w-full rounded-full" />
+              <Skeleton className="h-3 w-1/3" />
+            </li>
+          ))}
+        </ul>
       ) : summary.habits.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t.sidePanelList.noHabits}</p>
       ) : (

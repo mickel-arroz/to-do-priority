@@ -10,6 +10,7 @@ import type { Locale } from "@/lib/i18n";
 import type { HomePanelSummary, TodayHabit } from "@/lib/side-panel";
 import type { Category, Task } from "@/lib/types";
 import {
+  deferred,
   fakeLiveSync,
   makeTask,
   renderWithProviders,
@@ -81,11 +82,21 @@ function setViewportWidth(width: number) {
 
 const originalMatchMedia = window.matchMedia;
 
-type HomeData = { tasks?: Task[]; completedToday?: Task[]; today?: string };
+type HomeData = {
+  tasks?: Task[];
+  completedToday?: Task[];
+  today?: string;
+  categories?: Category[];
+};
 
 function renderHome(data: HomeData, locale: Locale = "es") {
   const live = fakeLiveSync();
-  const tree = ({ tasks = [], completedToday = [], today = TODAY }: HomeData) => (
+  const tree = ({
+    tasks = [],
+    completedToday = [],
+    today = TODAY,
+    categories = [category],
+  }: HomeData) => (
     <LiveSyncProvider value={live.sync}>
       <PomodoroProvider>
         <HomeContent
@@ -95,7 +106,7 @@ function renderHome(data: HomeData, locale: Locale = "es") {
           dayOfYear={287}
           tasks={tasks}
           completedToday={completedToday}
-          categories={[category]}
+          categories={categories}
           advice={null}
         />
       </PomodoroProvider>
@@ -154,6 +165,58 @@ afterEach(() => {
 });
 
 describe("Hábitos que piden algo hoy en el panel de Inicio", { timeout: 20_000 }, () => {
+  it("cada fila lleva el color y el icono de la lista de su tarea", async () => {
+    const gym: Category = {
+      ...category,
+      id: "c-gym",
+      name: "Ejercicios",
+      is_default: false,
+      color: "#22a559",
+    };
+    const leer = makeTask({ title: "Leer 20 min", due_date: TODAY });
+    const piernas = makeTask({ title: "Piernas", due_date: TODAY, category_id: gym.id });
+    vi.mocked(api.sidePanel.summary).mockResolvedValue(
+      summary([habit("h-leer", "Leer", [leer]), habit("h-gym", "Entrenar", [piernas])])
+    );
+    renderHome({ tasks: [leer, piernas], categories: [category, gym] });
+
+    const gymRow = await waitFor(() => within(habitRow("h-gym")).getByTestId(`habit-task-${piernas.id}`));
+    expect(within(gymRow).getByTestId("habit-task-list-bar")).toHaveStyle({
+      backgroundColor: "rgb(34, 165, 89)",
+    });
+    expect(gymRow).toHaveTextContent("Ejercicios:");
+    // Una lista sin color usa el primario
+    const leerRow = within(habitRow("h-leer")).getByTestId(`habit-task-${leer.id}`);
+    expect(within(leerRow).getByTestId("habit-task-list-bar").style.backgroundColor).toBe(
+      "var(--primary)"
+    );
+    expect(leerRow).toHaveTextContent("General:");
+  });
+
+  it("mientras llega el resumen, Hábitos y Esta semana muestran skeletons", async () => {
+    const leer = makeTask({ title: "Leer 20 min", due_date: TODAY });
+    const pending = deferred<HomePanelSummary>();
+    vi.mocked(api.sidePanel.summary).mockReturnValue(pending.promise);
+    renderHome({ tasks: [leer] });
+
+    expect(panel()).toHaveAttribute("aria-busy", "true");
+    expect(within(panel()).getAllByTestId("side-panel-skeleton").length).toBeGreaterThan(0);
+    const week = screen.getByTestId("side-panel-week");
+    expect(within(week).getAllByTestId("side-panel-skeleton").length).toBeGreaterThan(0);
+    // Lo que sale del board no espera: ni el progreso de hoy ni las vencidas
+    expect(
+      within(screen.getByTestId("side-panel-today-progress")).queryByTestId("side-panel-skeleton")
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("week-card-overdue")).queryByTestId("side-panel-skeleton")
+    ).not.toBeInTheDocument();
+
+    pending.resolve(summary([habit("h-leer", "Leer", [leer])]));
+    await waitFor(() => habitRow("h-leer"));
+    expect(screen.getByTestId("side-panel").querySelectorAll('[data-testid="side-panel-skeleton"]')).toHaveLength(0);
+    expect(panel()).toHaveAttribute("aria-busy", "false");
+  });
+
   it("lista cada hábito con su tarea de hoy y su racha", async () => {
     const leer = makeTask({ title: "Leer 20 min", due_date: TODAY });
     vi.mocked(api.sidePanel.summary).mockResolvedValue(

@@ -17,6 +17,8 @@ import type { Category, Task, TaskStatus } from "@/lib/types";
 
 type TaskBoardContextValue = {
   today: string;
+  /** The user's lists, to show a task's list (name, icon, color) anywhere */
+  categories: Category[];
   /** Pending tasks, kept in client state so section moves are instant */
   tasks: Task[];
   /** Tasks completed in the user's day (Home "Completadas" section) */
@@ -495,6 +497,7 @@ export function TaskBoard({
     <TaskBoardContext.Provider
       value={{
         today,
+        categories,
         tasks,
         completedToday,
         completedVersion,

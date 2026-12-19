@@ -172,6 +172,29 @@ afterEach(() => {
 });
 
 describe("Panel Esta lista", { timeout: 20_000 }, () => {
+  it("mientras llega el resumen cada sección muestra su skeleton", async () => {
+    const pending = deferred<CategoryPanelSummary>();
+    vi.mocked(api.sidePanel.summary).mockReturnValue(pending.promise);
+    renderList({ tasks: [makeTask({ category_id: "c1", due_date: "2026-10-10" })] });
+
+    for (const id of ["list-activity", "list-recurring", "list-habits"]) {
+      const section = screen.getByTestId(id);
+      expect(section).toHaveAttribute("aria-busy", "true");
+      expect(within(section).getAllByTestId("side-panel-skeleton").length).toBeGreaterThan(0);
+    }
+    expect(within(card("completed")).getByTestId("side-panel-skeleton")).toBeInTheDocument();
+    expect(within(card("resolved")).getByTestId("side-panel-skeleton")).toBeInTheDocument();
+    // Las vencidas salen del board: nunca esperan
+    expect(within(card("overdue")).queryByTestId("side-panel-skeleton")).not.toBeInTheDocument();
+    expect(card("overdue")).toHaveTextContent("1");
+
+    pending.resolve(summary());
+    await waitFor(() => expect(card("completed")).toHaveTextContent("82%"));
+    const panel = screen.getByRole("complementary", { name: "Esta lista" });
+    expect(within(panel).queryAllByTestId("side-panel-skeleton")).toHaveLength(0);
+    expect(screen.getByTestId("list-habits")).toHaveAttribute("aria-busy", "false");
+  });
+
   it("muestra las métricas de esa lista en los últimos 30 días", async () => {
     renderList({
       tasks: [

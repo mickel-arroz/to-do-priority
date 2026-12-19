@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform } from "motion/react";
 import { Check, X } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ type SwipeToResolveProps = {
   onResolve: (status: "yes" | "no") => void;
   /** Clases de la tarjeta que se arrastra, según si se está deslizando */
   cardClassName: (swiping: boolean) => string;
+  /** Estilos en línea de la tarjeta (p. ej. un color de lista), según si se desliza */
+  cardStyle?: (swiping: boolean) => CSSProperties | undefined;
   /** `data-testid` del contenedor */
   testId?: string;
   /** El contenido, según si se está deslizando (arrastrando o saliendo) */
@@ -28,6 +30,7 @@ type SwipeToResolveProps = {
 export function SwipeToResolve({
   onResolve,
   cardClassName,
+  cardStyle,
   testId,
   children,
 }: SwipeToResolveProps) {
@@ -74,7 +77,7 @@ export function SwipeToResolve({
         dragDirectionLock
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.9}
-        style={{ x, touchAction: "pan-y" }}
+        style={{ ...cardStyle?.(swiping), x, touchAction: "pan-y" }}
         onPointerDownCapture={() => {
           draggedRef.current = false;
         }}
