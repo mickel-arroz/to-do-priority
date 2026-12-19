@@ -279,6 +279,18 @@
 }
 
 @layer utilities {
+  /* Scroll sin barra visible: el contenido sigue desplazándose con la rueda,
+     el trackpad o el teclado. Misma vía que los scrollbars finos (ADR 0007):
+     `::-webkit-scrollbar` en Chromium y WebKit, y la propiedad estándar sólo
+     tras el `@supports` que únicamente pasa Firefox, para no anular la otra. */
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scrollbar-none {
+      scrollbar-width: none;
+    }
+  }
   /* Signature brand gradients: teal -> cyan, vibrant yet restrained */
   .gradient-text {
     /* Block so the gradient spans the whole available space (pair with

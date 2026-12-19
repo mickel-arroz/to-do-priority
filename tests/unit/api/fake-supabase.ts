@@ -6,7 +6,7 @@ import type { AuthContext } from "@/app/api/_lib/auth";
  * `resolve` por test qué datos devuelve cada una.
  *
  * Sólo cubre la superficie encadenable que usan las rutas: from → select /
- * insert / update / upsert / delete → eq / in / gte / lt / order / limit →
+ * insert / update / upsert / delete → eq / in / gte / lte / lt / order / limit →
  * single / maybeSingle → await. Las columnas pedidas al `select` se ignoran:
  * el `resolve` decide la forma de lo que devuelve.
  */
@@ -15,7 +15,7 @@ export type FakeOp = {
   action: "select" | "insert" | "update" | "upsert" | "delete";
   payload?: unknown;
   filters: Array<{
-    kind: "eq" | "in" | "gte" | "lt";
+    kind: "eq" | "in" | "gte" | "lte" | "lt";
     column: string;
     value: unknown;
   }>;
@@ -67,6 +67,10 @@ class Builder implements PromiseLike<{ data: unknown; error: null }> {
   }
   gte(column: string, value: unknown) {
     this.op.filters.push({ kind: "gte", column, value });
+    return this;
+  }
+  lte(column: string, value: unknown) {
+    this.op.filters.push({ kind: "lte", column, value });
     return this;
   }
   lt(column: string, value: unknown) {
@@ -190,6 +194,8 @@ export function applyFilters<T extends Record<string, unknown>>(
           return (f.value as unknown[]).includes(value);
         case "gte":
           return value != null && compare(value, f.value) >= 0;
+        case "lte":
+          return value != null && compare(value, f.value) <= 0;
         case "lt":
           return value != null && compare(value, f.value) < 0;
       }

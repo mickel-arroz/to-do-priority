@@ -1,17 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { motion, useMotionValue, useTransform } from "motion/react";
-import { Check, Link2, ListChecks, Timer, X } from "@/components/icons";
+import { Link2, ListChecks, Timer } from "@/components/icons";
 import { PriorityTag } from "@/components/tasks/PriorityTag";
+import { SwipeToResolve } from "@/components/tasks/SwipeToResolve";
 import { TaskCompleteCheckbox } from "@/components/tasks/TaskCompleteCheckbox";
 import { TaskDueDate } from "@/components/tasks/TaskDueDate";
 import { priorityClasses } from "@/lib/priority";
 import { useLocale } from "@/lib/i18n/locale-context";
 import type { Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const SWIPE_THRESHOLD = 80;
 
 type TaskRowProps = {
   task: Task;
@@ -35,126 +32,65 @@ export function TaskRow({
   onOpenDetail,
 }: TaskRowProps) {
   const { t } = useLocale();
-  const x = useMotionValue(0);
-  const [leaving, setLeaving] = useState<"yes" | "no" | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const draggedRef = useRef(false);
-  const yesOpacity = useTransform(x, [0, SWIPE_THRESHOLD], [0, 1]);
-  const noOpacity = useTransform(x, [-SWIPE_THRESHOLD, 0], [1, 0]);
-
   const p = priorityClasses[task.priority];
 
   const doneSubtasks = task.subtasks?.filter((s) => s.is_done).length ?? 0;
   const totalSubtasks = task.subtasks?.length ?? 0;
 
-  function handleDragEnd(_: unknown, info: { offset: { x: number }; velocity: { x: number } }) {
-    setDragging(false);
-    const past =
-      Math.abs(info.offset.x) > SWIPE_THRESHOLD ||
-      Math.abs(info.velocity.x) > 500;
-    if (!past) return;
-    const status = info.offset.x > 0 ? "yes" : "no";
-    setLeaving(status);
-    onComplete(task, status);
-  }
-
-  // While swiping (or leaving) the priority chrome disappears completely:
-  // no colored border, no thick side bar
-  const hideChrome = dragging || leaving !== null;
-
   return (
-    <div
-      className="relative overflow-hidden rounded-lg"
-      data-testid={`task-row-${task.id}`}
+    <SwipeToResolve
+      testId={`task-row-${task.id}`}
+      onResolve={(status) => onComplete(task, status)}
+      // While swiping (or leaving) the priority chrome disappears completely:
+      // no colored border, no thick side bar
+      cardClassName={(swiping) =>
+        cn("gap-3 py-3 pl-4 pr-3", swiping ? "border-transparent" : cn(p.soft, p.ring))
+      }
     >
-      {/* Reveal backgrounds behind the draggable card */}
-      <motion.div
-        style={{ opacity: yesOpacity }}
-        className="absolute inset-0 flex items-center justify-start rounded-lg bg-success px-4"
-        aria-hidden
-      >
-        <Check className="size-6 text-on-strong" />
-      </motion.div>
-      <motion.div
-        style={{ opacity: noOpacity }}
-        className="absolute inset-0 flex items-center justify-end rounded-lg bg-failure px-4"
-        aria-hidden
-      >
-        <X className="size-6 text-on-strong" />
-      </motion.div>
+      {(swiping) => (
+        <>
+          {/* Thick priority bar: the color must not go unnoticed (hidden while swiping) */}
+          {!swiping && (
+            <div
+              className={cn("absolute inset-y-0 left-0 w-1.5 rounded-l-lg", p.bar)}
+              aria-hidden
+            />
+          )}
 
-      <motion.div
-        drag="x"
-        dragDirectionLock
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.9}
-        style={{ x, touchAction: "pan-y" }}
-        onPointerDownCapture={() => {
-          draggedRef.current = false;
-        }}
-        onDragStart={() => {
-          setDragging(true);
-          draggedRef.current = true;
-        }}
-        onDragEnd={handleDragEnd}
-        animate={
-          leaving
-            ? { x: leaving === "yes" ? 500 : -500, opacity: 0 }
-            : undefined
-        }
-        transition={{ duration: 0.25 }}
-        className={cn(
-          "relative flex cursor-grab items-center gap-3 rounded-lg border bg-card py-3 pl-4 pr-3 shadow-sm transition-colors active:cursor-grabbing",
-          hideChrome ? "border-transparent" : cn(p.soft, p.ring)
-        )}
-      >
-        {/* Thick priority bar: the color must not go unnoticed (hidden while swiping) */}
-        {!hideChrome && (
-          <div
-            className={cn("absolute inset-y-0 left-0 w-1.5 rounded-l-lg", p.bar)}
-            aria-hidden
-          />
-        )}
+          {/* Checkbox: opens a menu to mark the task done or failed */}
+          <TaskCompleteCheckbox task={task} onComplete={onComplete} />
 
-        {/* Checkbox: opens a menu to mark the task done or failed */}
-        <TaskCompleteCheckbox task={task} onComplete={onComplete} />
-
-        <button
-          className="min-w-0 flex-1 text-left"
-          onClick={() => {
-            if (draggedRef.current) {
-              draggedRef.current = false;
-              return;
-            }
-            onOpenDetail(task);
-          }}
-          data-testid="task-title"
-        >
-          <span className="block truncate text-sm font-medium">{task.title}</span>
-          <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-            <PriorityTag priority={task.priority} />
-            <TaskDueDate task={task} today={today} />
-            {totalSubtasks > 0 && (
-              <span className="flex items-center gap-1">
-                <ListChecks className="size-3.5" />
-                {doneSubtasks}/{totalSubtasks}
-              </span>
-            )}
-            {task.link && <Link2 className="size-3.5" />}
-          </span>
-        </button>
-
-        {task.pomodoro_minutes > 0 && (
           <button
-            onClick={() => onOpenPomodoro(task)}
-            aria-label={t.pomodoro.title}
-            className="shrink-0 rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
-            data-testid="pomodoro-button"
+            className="min-w-0 flex-1 text-left"
+            onClick={() => onOpenDetail(task)}
+            data-testid="task-title"
           >
-            <Timer className="size-5" />
+            <span className="block truncate text-sm font-medium">{task.title}</span>
+            <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+              <PriorityTag priority={task.priority} />
+              <TaskDueDate task={task} today={today} />
+              {totalSubtasks > 0 && (
+                <span className="flex items-center gap-1">
+                  <ListChecks className="size-3.5" />
+                  {doneSubtasks}/{totalSubtasks}
+                </span>
+              )}
+              {task.link && <Link2 className="size-3.5" />}
+            </span>
           </button>
-        )}
-      </motion.div>
-    </div>
+
+          {task.pomodoro_minutes > 0 && (
+            <button
+              onClick={() => onOpenPomodoro(task)}
+              aria-label={t.pomodoro.title}
+              className="shrink-0 rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+              data-testid="pomodoro-button"
+            >
+              <Timer className="size-5" />
+            </button>
+          )}
+        </>
+      )}
+    </SwipeToResolve>
   );
 }

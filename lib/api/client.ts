@@ -11,6 +11,7 @@ import type {
 } from "@/lib/types";
 import { CLIENT_ID_HEADER, getTabClientId } from "@/lib/live-sync";
 import type { RecurrenceType } from "@/lib/recurrence";
+import type { CategoryPanelSummary, HomePanelSummary } from "@/lib/side-panel";
 import type { BoardData, BoardScope } from "@/lib/task-board";
 
 export class ApiError extends Error {
@@ -192,6 +193,18 @@ export const api = {
       request<{ ok: true }>(
         `/api/tasks/${taskId}/subtasks?subtaskId=${subtaskId}`,
         { method: "DELETE" }
+      ),
+  },
+  sidePanel: {
+    /**
+     * Lo que el panel lateral no puede derivar del `TaskBoard`, con el mismo
+     * `scope` que el listado del board: el de Inicio o el de una lista.
+     */
+    summary: <S extends BoardScope>(scope: S) =>
+      request<S extends { kind: "category" } ? CategoryPanelSummary : HomePanelSummary>(
+        scope.kind === "home"
+          ? "/api/side-panel/summary?scope=home"
+          : `/api/side-panel/summary?scope=category&categoryId=${scope.categoryId}`
       ),
   },
   categories: {

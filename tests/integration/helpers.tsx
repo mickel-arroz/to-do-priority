@@ -7,17 +7,22 @@ import { createLiveSync, type LiveNotice } from "@/lib/live-sync";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
 import type { Task } from "@/lib/types";
 
-export function renderWithProviders(
-  ui: React.ReactNode,
-  { locale = "es" }: { locale?: Locale } = {}
-) {
-  return render(
+/** Los providers de la app que necesita cualquier componente bajo test. */
+export function withProviders(ui: React.ReactNode, locale: Locale = "es") {
+  return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
       <LocaleProvider initialLocale={locale}>
         <TooltipProvider>{ui}</TooltipProvider>
       </LocaleProvider>
     </ThemeProvider>
   );
+}
+
+export function renderWithProviders(
+  ui: React.ReactNode,
+  { locale = "es" }: { locale?: Locale } = {}
+) {
+  return render(withProviders(ui, locale));
 }
 
 export const routerMock = {

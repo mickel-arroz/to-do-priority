@@ -1,7 +1,7 @@
 import { HabitsContent } from "@/components/habits/HabitsContent";
 import { getUserToday } from "@/lib/server-today";
 import { createClient } from "@/lib/supabase/server";
-import type { LinkedTaskDay } from "@/lib/habits";
+import { toLinkedTaskDays } from "@/lib/habits";
 import type { Habit, HabitLog, Task } from "@/lib/types";
 
 export default async function HabitsPage() {
@@ -26,10 +26,7 @@ export default async function HabitsPage() {
       supabase.from("habit_tasks").select("habit_id, tasks!inner(due_date)"),
     ]);
 
-  const taskDays: LinkedTaskDay[] = (links ?? []).map((l) => ({
-    habit_id: l.habit_id as string,
-    due_date: (l.tasks as unknown as { due_date: string }).due_date,
-  }));
+  const taskDays = toLinkedTaskDays(links ?? []);
 
   return (
     <HabitsContent

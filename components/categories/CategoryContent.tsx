@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { categoryTint } from "@/components/categories/categoryMeta";
 import { CategoryColorIcon } from "@/components/categories/CategoryColorIcon";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
+import { CategorySidePanel } from "@/components/categories/CategorySidePanel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CompletedSection } from "@/components/home/CompletedSection";
 import { DeleteCategoryDialog } from "@/components/categories/DeleteCategoryDialog";
@@ -45,7 +46,8 @@ function CategoryView({ category }: CategoryContentProps) {
   );
 
   return (
-    <div className="space-y-6" data-testid="category-page">
+    // `relative`: el panel lateral se coloca en el margen respecto a este bloque
+    <div className="relative space-y-6" data-testid="category-page">
       <header
         className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-4"
         style={{ backgroundImage: categoryTint(category.color) }}
@@ -101,6 +103,8 @@ function CategoryView({ category }: CategoryContentProps) {
       )}
 
       <CompletedSection scope="recent" categoryId={category.id} />
+
+      <CategorySidePanel categoryId={category.id} />
 
       <CategoryFormDialog
         open={renameOpen}

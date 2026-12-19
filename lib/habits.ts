@@ -45,6 +45,20 @@ function accreditedDays(logs: HabitLog[]): Set<string> {
 /** Una tarea vinculada vista desde el listado: a qué hábito y qué día. */
 export type LinkedTaskDay = HabitDueTask & { habit_id: string };
 
+/**
+ * Una fila de `habit_tasks` leída con el vencimiento de su tarea embebido
+ * (`select("habit_id, tasks!inner(due_date)")`).
+ */
+export type HabitTaskDueRow = { habit_id: unknown; tasks: unknown };
+
+/** Las filas de vínculos con su vencimiento, como `LinkedTaskDay`. */
+export function toLinkedTaskDays(rows: HabitTaskDueRow[]): LinkedTaskDay[] {
+  return rows.map((row) => ({
+    habit_id: row.habit_id as string,
+    due_date: (row.tasks as { due_date: string }).due_date,
+  }));
+}
+
 /** Agrupa por hábito lo que `computeHabitProgress` necesita de cada uno. */
 export function groupTaskDaysByHabit(
   taskDays: LinkedTaskDay[]

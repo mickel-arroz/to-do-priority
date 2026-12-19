@@ -85,6 +85,26 @@ export const es: Dictionary = {
     emptyCompleted: "Aún no hay tareas completadas",
     streak: "días de racha",
   },
+  sidePanel: {
+    yourDay: "Tu día",
+    todayProgress: "Progreso de hoy",
+    progressRingLabel: (done: number, total: number) =>
+      `${done}/${total} tareas de hoy resueltas`,
+    focusTitle: "Siguiente foco",
+    focusPosition: (n: number, total: number) => `${n} de ${total}`,
+    focusDueToday: "vence hoy",
+    focusDueYesterday: "venció ayer",
+    focusDueOn: (date: string) => `venció el ${date}`,
+    focusPomodoro: (time: string) => `Pomodoro ${time}`,
+    focusMarkDone: "Marcar cumplida",
+    focusMarkFailed: "Marcar fallada",
+    focusSkip: "Saltar a la siguiente tarea",
+    focusNoPomodoro: "Sin pomodoro configurado",
+    focusAddPomodoro: "añadir uno",
+    focusNothingDue: (title: string, date: string) =>
+      `Nada vence hoy. Próxima: ${title}, ${date}.`,
+    focusAllClear: "No tienes tareas pendientes.",
+  },
   tasks: {
     newTask: "Nueva tarea",
     searchTasks: "Buscar tareas",
@@ -277,5 +297,65 @@ export const es: Dictionary = {
       "Eso es impulso. Que no pare",
       "Tu racha te lo agradece",
     ],
+  },
+  sidePanelHabits: {
+    title: "Hábitos que piden algo hoy",
+    upToDate: (done: number, total: number) => `${done} de ${total} al día`,
+    seeHabits: "Ver",
+    seeHabitsLabel: "Ver la página de hábitos",
+    showMore: (n: number) => `Ver ${n} más`,
+    showLess: "Ver menos",
+    empty: "Hoy ningún hábito te pide nada.",
+    tasksDone: (done: number, total: number) => `${done}/${total} tareas`,
+    statusYes: "Cumplido hoy",
+    statusNo: "Fallado hoy",
+  },
+  sidePanelWeek: {
+    title: "Esta semana",
+    completed: "Cumplidas",
+    completedDetail: (completed: number, due: number) =>
+      `${completed} de ${due} que vencían`,
+    nothingDue: "Nada vencía aún",
+    resolved: "Resueltas",
+    resolvedDetail: (completed: number, failed: number) =>
+      `${completed} ${completed === 1 ? "cumplida" : "cumplidas"} · ${failed} ${failed === 1 ? "fallada" : "falladas"}`,
+    overdue: "Vencidas",
+    overdueDetail: "Ahora mismo",
+    vsLastWeek: "Vs. semana pasada",
+    deltaPoints: (n: number) => `${n > 0 ? "+" : ""}${n} pts`,
+    lastWeekDetail: (percent: number) => `${percent}% la semana pasada`,
+    noLastWeek: "Sin datos de la semana pasada",
+  },
+  sidePanelList: {
+    title: "Esta lista",
+    period: "últimos 30 días",
+    completed: "Cumplidas",
+    completedDetail: (completed: number, due: number) =>
+      `${completed} de ${due} que vencían`,
+    nothingDue: "Nada vencía",
+    resolved: "Resueltas",
+    resolvedDetail: (completed: number, failed: number) =>
+      `${completed} ${completed === 1 ? "cumplida" : "cumplidas"} · ${failed} ${failed === 1 ? "fallada" : "falladas"}`,
+    overdue: "Vencidas",
+    overdueDetail: "Ahora mismo",
+    activity: "Actividad · 5 semanas",
+    activityLabel:
+      "Días con tareas cumplidas en esta lista durante las últimas cinco semanas",
+    activityDay: (date: string, n: number) =>
+      `${date}: ${n} ${n === 1 ? "tarea cumplida" : "tareas cumplidas"}`,
+    weekdays: ["L", "M", "X", "J", "V", "S", "D"],
+    recurring: "Recurrentes",
+    noRecurring: "No hay tareas recurrentes en esta lista.",
+    cadence: (type: "daily" | "weekly" | "monthly" | "yearly", interval: number) =>
+      interval > 1
+        ? `cada ${interval} ${{ daily: "días", weekly: "semanas", monthly: "meses", yearly: "años" }[type]}`
+        : { daily: "diaria", weekly: "semanal", monthly: "mensual", yearly: "anual" }[type],
+    timesOf: (completed: number, due: number) => `${completed} de ${due}`,
+    habits: "Hábitos con tareas aquí",
+    noHabits: "Ningún hábito tiene tareas en esta lista.",
+    seeHabits: "Ver",
+    seeHabitsLabel: "Ver hábitos",
+    habitDaysOf: (progress: number, target: number) => `${progress} de ${target} días`,
+    habitIndefinite: (days: number) => `${days} ${days === 1 ? "día" : "días"} · indefinido`,
   },
 };
